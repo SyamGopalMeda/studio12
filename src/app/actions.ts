@@ -24,8 +24,8 @@ export async function generateExamQuestionsAction(
 export async function saveQuestionsAction(questions: Partial<Question>[]) {
   const batch = questions.map((q) => {
     // In a real app, createdBy would come from the authenticated user
-    const questionData: Question = {
-      id: '', // Firestore will generate this
+    // The `id` field is removed, as Firestore generates it automatically.
+    const questionData: Omit<Question, 'id'> = {
       questionText: q.questionText || '',
       type: 'mcq_single', // Defaulting, could be expanded
       tags: q.tags || ['ai-generated'],
@@ -42,8 +42,8 @@ export async function saveQuestionsAction(questions: Partial<Question>[]) {
 
 export async function createExamAction(examData: Partial<Exam>) {
   // In a real app, this would have more validation and user context.
-  const newExam: Exam = {
-    id: '', // Firestore will generate
+  // The `id` field is removed, as Firestore generates it automatically.
+  const newExam: Omit<Exam, 'id'> = {
     title: examData.title || 'Untitled Exam',
     clientId: 'client-01', // Hardcoded for demo
     batchId: examData.batchId || 'CS101-Fall24', // Hardcoded for demo
@@ -60,9 +60,7 @@ export async function createExamAction(examData: Partial<Exam>) {
   };
 
   const docRef = await addDoc(collection(db, 'exams'), newExam);
-  // Update the document with its own ID
-  await setDoc(doc(db, 'exams', docRef.id), { id: docRef.id }, { merge: true });
-
+  
   return { success: true, examId: docRef.id, message: 'Exam created successfully' };
 }
 

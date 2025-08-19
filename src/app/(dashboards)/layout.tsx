@@ -1,10 +1,15 @@
+
 "use client"
 
-import { usePathname } from "next/navigation"
+import { usePathname, useRouter } from "next/navigation"
 import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar"
 import { DashboardHeader } from "@/components/dashboard-header"
 import { DashboardSidebar, type NavItem } from "@/components/dashboard-sidebar"
-import { Home, Shield, School, User, GraduationCap, FileText, Bot, BarChart, Settings, BookCopy, ListChecks, Star } from "lucide-react"
+import { Home, Shield, School, User, GraduationCap, FileText, Bot, BarChart, Settings, BookCopy, ListChecks, Star, Loader2 } from "lucide-react"
+import { useAuthState } from 'react-firebase-hooks/auth';
+import { auth } from '@/lib/firebase';
+import { useEffect } from "react";
+
 
 const superAdminNavItems: NavItem[] = [
   { href: "/super-admin", label: "Dashboard", icon: Home },
@@ -38,7 +43,16 @@ const studentNavItems: NavItem[] = [
 ]
 
 export default function Layout({ children }: { children: React.ReactNode }) {
-  const pathname = usePathname()
+  const pathname = usePathname();
+  const router = useRouter();
+  const [user, loading, error] = useAuthState(auth);
+
+  useEffect(() => {
+    if (!loading && !user) {
+      router.push(`/login?role=${pathname.split('/')[1] || 'student'}`);
+    }
+  }, [user, loading, router, pathname]);
+
   let navItems: NavItem[] = []
   let role = "student"
 
@@ -54,6 +68,14 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   } else if (pathname.startsWith("/student")) {
     navItems = studentNavItems
     role = "student"
+  }
+  
+  if (loading || !user) {
+    return (
+      <div className="flex h-screen w-full items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
   }
 
   return (

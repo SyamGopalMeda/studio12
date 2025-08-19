@@ -1,5 +1,4 @@
 import { adminDb } from './firebase-admin';
-import { collection, writeBatch, doc } from 'firebase-admin/firestore';
 import type { Client, Tutor, Student, Question, Exam, Result, Notification } from './types';
 
 // Dummy data based on the schema
@@ -102,10 +101,10 @@ export async function seedDatabase() {
     batch.set(docRef, notification);
   });
 
-  const performanceDocRef = doc(adminDb, 'analytics/studentPerformance');
+  const performanceDocRef = adminDb.collection('analytics').doc('studentPerformance');
   batch.set(performanceDocRef, { data: performanceData });
   
-  const clientGrowthDocRef = doc(adminDb, 'analytics/clientGrowth');
+  const clientGrowthDocRef = adminDb.collection('analytics').doc('clientGrowth');
   batch.set(clientGrowthDocRef, { data: clientGrowthData });
 
   await batch.commit();

@@ -3,7 +3,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge"
 import { mockClients, mockClientGrowthData } from "@/lib/mock-data"
 import { School, Users, FileText, BarChart as BarChartIcon } from "lucide-react"
-import { Bar, BarChart, XAxis, YAxis, CartesianGrid, ResponsiveContainer } from "recharts"
+import { Bar, BarChart as RechartsBarChart, XAxis, YAxis, CartesianGrid, ResponsiveContainer } from "recharts"
 import { ChartConfig, ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart"
 
 const chartConfig = {
@@ -60,13 +60,13 @@ export default function SuperAdminDashboard() {
           </CardHeader>
           <CardContent>
             <ChartContainer config={chartConfig} className="h-[300px] w-full">
-              <BarChart data={mockClientGrowthData} accessibilityLayer>
+              <RechartsBarChart data={mockClientGrowthData} accessibilityLayer>
                 <CartesianGrid vertical={false} />
                 <XAxis dataKey="month" tickLine={false} tickMargin={10} axisLine={false} />
                 <YAxis />
                 <ChartTooltip content={<ChartTooltipContent />} />
                 <Bar dataKey="clients" fill="var(--color-clients)" radius={4} />
-              </BarChart>
+              </RechartsBarChart>
             </ChartContainer>
           </CardContent>
         </Card>

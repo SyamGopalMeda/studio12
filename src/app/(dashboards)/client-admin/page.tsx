@@ -15,12 +15,12 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { GraduationCap, Users, BookCopy, PlusCircle } from 'lucide-react';
+import { GraduationCap, Users, BookCopy } from 'lucide-react';
 import type { Tutor, Student, Exam } from '@/lib/types';
 import { useState, useEffect } from 'react';
 import { db } from '@/lib/firebase';
-import { collection, getDocs } from 'firebase/firestore';
+import { collection, onSnapshot } from 'firebase/firestore';
+import { CreateExamDialog } from '@/components/create-exam-dialog';
 
 export default function ClientAdminDashboard() {
   const [tutors, setTutors] = useState<Tutor[]>([]);
@@ -28,34 +28,26 @@ export default function ClientAdminDashboard() {
   const [upcomingExams, setUpcomingExams] = useState<Exam[]>([]);
 
   useEffect(() => {
-    const fetchDashboardData = async () => {
-      try {
-        const [tutorsSnapshot, studentsSnapshot, examsSnapshot] =
-          await Promise.all([
-            getDocs(collection(db, 'tutors')),
-            getDocs(collection(db, 'students')),
-            getDocs(collection(db, 'exams')),
-          ]);
-
-        const tutorsData = tutorsSnapshot.docs.map(
-          (doc) => ({ id: doc.id, ...doc.data() } as Tutor)
-        );
-        const studentsData = studentsSnapshot.docs.map(
-          (doc) => ({ id: doc.id, ...doc.data() } as Student)
-        );
-        const examsData = examsSnapshot.docs.map(
-          (doc) => ({ id: doc.id, ...doc.data() } as Exam)
-        );
-        
+    const unsubTutors = onSnapshot(collection(db, 'tutors'), (snapshot) => {
+        const tutorsData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Tutor));
         setTutors(tutorsData);
-        setStudents(studentsData);
-        setUpcomingExams(examsData.filter(e => e.status !== 'completed'));
+    });
 
-      } catch (error) {
-        console.error("Error fetching client admin data: ", error);
-      }
-    };
-    fetchDashboardData();
+    const unsubStudents = onSnapshot(collection(db, 'students'), (snapshot) => {
+        const studentsData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Student));
+        setStudents(studentsData);
+    });
+    
+    const unsubExams = onSnapshot(collection(db, 'exams'), (snapshot) => {
+        const examsData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Exam));
+        setUpcomingExams(examsData.filter(e => e.status !== 'completed'));
+    });
+
+    return () => {
+        unsubTutors();
+        unsubStudents();
+        unsubExams();
+    }
   }, []);
 
   return (
@@ -64,10 +56,7 @@ export default function ClientAdminDashboard() {
         <h1 className="text-3xl font-bold font-headline">
           Client Admin Dashboard
         </h1>
-        <Button>
-          <PlusCircle className="mr-2 h-4 w-4" />
-          Create New Exam
-        </Button>
+        <CreateExamDialog />
       </div>
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
@@ -101,6 +90,7 @@ export default function ClientAdminDashboard() {
             <BookCopy className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
+            {/* This is hardcoded as there's no batches collection yet */}
             <div className="text-2xl font-bold">1</div>
             <p className="text-xs text-muted-foreground">
               Across all departments
@@ -132,9 +122,9 @@ export default function ClientAdminDashboard() {
                   <TableRow key={exam.id}>
                     <TableCell className="font-medium">{exam.title}</TableCell>
                     <TableCell>{exam.batchId}</TableCell>
-                    <TableCell>{exam.targetDate}</TableCell>
+                    <TableCell>{new Date(exam.targetDate).toLocaleDateString()}</TableCell>
                     <TableCell>
-                      <Badge variant="outline">{exam.status}</Badge>
+                      <Badge variant="outline" className="capitalize">{exam.status}</Badge>
                     </TableCell>
                   </TableRow>
                 ))

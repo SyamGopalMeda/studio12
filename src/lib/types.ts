@@ -1,4 +1,3 @@
-
 export type User = {
   id: string;
   email: string;
@@ -40,6 +39,7 @@ export type Question = {
   tags: string[];
   createdBy: string; // userId
   scope: 'global' | string; // clientId for client-specific
+  difficulty?: string;
   additionalConfig?: {
     language?: string;
     timeLimit?: number;

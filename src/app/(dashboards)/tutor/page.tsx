@@ -22,7 +22,6 @@ import {
   BookCopy,
   ListChecks,
   FileText,
-  PlusCircle,
   Bot,
   ArrowRight,
 } from 'lucide-react';
@@ -43,8 +42,8 @@ import {
 import { useState, useEffect } from 'react';
 import type { Exam, Question } from '@/lib/types';
 import { db } from '@/lib/firebase';
-import { collection, getDocs, doc, getDoc, query, where } from 'firebase/firestore';
-
+import { collection, onSnapshot, doc, getDoc, query, where } from 'firebase/firestore';
+import { CreateExamDialog } from '@/components/create-exam-dialog';
 
 const chartConfig = {
   score: {
@@ -62,32 +61,32 @@ export default function TutorDashboard() {
   const tutorId = 'tutor-01';
 
   useEffect(() => {
-    const fetchDashboardData = async () => {
-      try {
-        // Fetch questions created by the current tutor
-        const q = query(collection(db, 'questions'), where("createdBy", "==", tutorId));
-        const questionsSnapshot = await getDocs(q);
-        const questionsData = questionsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Question));
+    // Fetch questions created by the current tutor in real-time
+    const q = query(collection(db, 'questions'), where("createdBy", "==", tutorId));
+    const unsubQuestions = onSnapshot(q, (snapshot) => {
+        const questionsData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Question));
         setQuestionBank(questionsData);
+    });
 
-        // Fetch all exams to filter them client-side
-        // In a real-world scenario with many exams, you'd want to query more specifically
-        const examsSnapshot = await getDocs(collection(db, 'exams'));
-        const allExams = examsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Exam));
-        // NOTE: Tutor to exam linking is not defined in the schema, so we show all non-completed exams
+    // Fetch all exams to filter them client-side in real-time
+    const unsubExams = onSnapshot(collection(db, 'exams'), (snapshot) => {
+        const allExams = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Exam));
         setUpcomingExams(allExams.filter(e => e.status !== 'completed'));
+    });
 
-        // Fetch performance data
+    // Fetch performance data (can remain a one-time fetch)
+    const fetchPerformance = async () => {
         const performanceSnapshot = await getDoc(doc(db, 'analytics', 'studentPerformance'));
          if (performanceSnapshot.exists()) {
             setPerformanceData(performanceSnapshot.data().data);
         }
-
-      } catch (error) {
-        console.error("Error fetching tutor dashboard data:", error);
-      }
-    };
-    fetchDashboardData();
+    }
+    fetchPerformance();
+    
+    return () => {
+        unsubQuestions();
+        unsubExams();
+    }
   }, [tutorId]);
 
   return (
@@ -100,10 +99,7 @@ export default function TutorDashboard() {
               <Bot className="mr-2 h-4 w-4" /> AI Tools
             </Link>
           </Button>
-          <Button>
-            <PlusCircle className="mr-2 h-4 w-4" />
-            Create New Exam
-          </Button>
+          <CreateExamDialog />
         </div>
       </div>
 

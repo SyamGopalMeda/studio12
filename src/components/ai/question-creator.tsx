@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState } from 'react';
@@ -5,7 +6,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 
-import { generateExamQuestionsAction, validateQuestionQualityAction } from '@/app/actions';
+import { generateExamQuestionsAction, saveQuestionsAction, validateQuestionQualityAction } from '@/app/actions';
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
@@ -15,8 +16,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { CheckCircle, Lightbulb, Loader2, List, ShieldCheck, Thermometer } from 'lucide-react';
+import { CheckCircle, Lightbulb, Loader2, List, Save, ShieldCheck, Thermometer } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import type { Question } from '@/lib/types';
 
 const generatorSchema = z.object({
   topic: z.string().min(3, 'Topic must be at least 3 characters'),
@@ -33,6 +35,7 @@ const validatorSchema = z.object({
 export function QuestionCreator() {
     const { toast } = useToast();
     const [isGenerating, setIsGenerating] = useState(false);
+    const [isSaving, setIsSaving] = useState(false);
     const [isValidating, setIsValidating] = useState(false);
     const [generatedQuestions, setGeneratedQuestions] = useState<string[]>([]);
     const [validationResult, setValidationResult] = useState(null);
@@ -56,6 +59,33 @@ export function QuestionCreator() {
             setIsGenerating(false);
         }
     };
+    
+    const handleSaveQuestions = async () => {
+        setIsSaving(true);
+        try {
+            const questionsToSave: Partial<Question>[] = generatedQuestions.map(q => ({
+                questionText: q,
+                tags: [generatorForm.getValues('topic')],
+                difficulty: generatorForm.getValues('difficulty'),
+            }));
+            const result = await saveQuestionsAction(questionsToSave);
+            if (result.success) {
+                toast({
+                    title: 'Success!',
+                    description: result.message,
+                })
+                setGeneratedQuestions([]);
+            }
+        } catch (error) {
+             toast({
+                variant: 'destructive',
+                title: 'Error Saving Questions',
+                description: 'An unexpected error occurred. Please try again.',
+            });
+        } finally {
+            setIsSaving(false);
+        }
+    }
 
     const onValidateSubmit = async (data) => {
         setIsValidating(true);
@@ -124,8 +154,12 @@ export function QuestionCreator() {
                 </Card>
                 {generatedQuestions.length > 0 && (
                     <Card className="mt-6">
-                        <CardHeader>
+                        <CardHeader className="flex flex-row items-center justify-between">
                             <CardTitle>Generated Questions</CardTitle>
+                             <Button onClick={handleSaveQuestions} disabled={isSaving}>
+                                {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                                <Save className="mr-2 h-4 w-4" /> Save to Question Bank
+                            </Button>
                         </CardHeader>
                         <CardContent>
                             <ul className="space-y-2">

@@ -7,30 +7,21 @@ function initializeAdminApp() {
     return admin.app();
   }
 
-  // When deployed to Firebase Hosting with a backend, these variables are auto-populated.
-  // For local development, they must be set in .env.local
-  const serviceAccount = {
-    projectId: process.env.FIREBASE_PROJECT_ID,
-    clientEmail: process.env.FIREBASE_CLIENT_EMAIL,
-    privateKey: process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, '\n'),
-  };
-  
-  // Check if all required environment variables are present
-  if (!serviceAccount.projectId || !serviceAccount.clientEmail || !serviceAccount.privateKey) {
-      const errorMessage = "Firebase Admin SDK credentials are not set in .env.local. Please follow the instructions to add them.";
-      console.error(errorMessage);
-      // Throwing an error is important to stop execution if admin is needed.
-      throw new Error(errorMessage);
-  }
-
+  // When deployed to Firebase Hosting with a backend, these variables are often
+  // auto-populated. For local development or other environments, they must be set.
+  // The service account can be provided as an object or a file path.
+  // For many environments (like Cloud Run, Cloud Functions), you don't need to pass any credentials
+  // if the service account has the right IAM permissions.
   try {
-    return admin.initializeApp({
-      credential: admin.credential.cert(serviceAccount),
-    });
+    console.log("Initializing Firebase Admin SDK...");
+    const app = admin.initializeApp();
+    console.log("Firebase Admin SDK initialized successfully.");
+    return app;
   } catch (error) {
     console.error("Firebase Admin SDK initialization error:", error);
-    // Re-throw the error to ensure the calling function knows about the failure.
-    throw error;
+    // Throwing an error is important to stop execution if admin is needed.
+    // A clear error message is provided to the user in the action's catch block.
+    throw new Error(`Firebase Admin SDK failed to initialize. This is required for creating users. Please ensure your hosting environment has the correct permissions. Original error: ${error.message}`);
   }
 }
 
@@ -38,9 +29,9 @@ let adminApp: admin.App | null = null;
 try {
   adminApp = initializeAdminApp();
 } catch (error) {
-    console.log("Could not initialize Firebase Admin App. Seeding users will fail.", error.message);
+    // This error will be caught and displayed on the front-end if seeding is attempted.
+    console.error("Could not initialize Firebase Admin App on startup.", error.message);
 }
 
 export const adminDb = adminApp ? admin.firestore() : null;
 export const adminAuth = adminApp ? admin.auth() : null;
-

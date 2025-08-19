@@ -58,7 +58,7 @@ const clientGrowthData = [
 
 export async function seedDatabase() {
   if (!adminDb) {
-    throw new Error('Firebase Admin SDK not initialized. Check your server logs for more details. Ensure you have set your service account credentials in .env.local');
+    throw new Error('Firebase Admin SDK is not initialized. Check your server logs for initialization errors. Ensure you have set your service account credentials in .env.local and restarted the server.');
   }
   const batch = adminDb.batch();
 

@@ -1,5 +1,5 @@
-
 import { db } from './firebase';
+import { adminAuth } from './firebase-admin';
 import { collection, writeBatch, doc } from 'firebase/firestore';
 import type { Client, Tutor, Student, Question, Exam, Result, Notification } from './types';
 
@@ -58,8 +58,46 @@ const clientGrowthData = [
   { month: 'Jun', clients: 7 },
 ]
 
+async function createDemoUser() {
+    if (!adminAuth) {
+        console.log("Admin Auth not initialized, skipping user creation.");
+        return;
+    }
+
+    const demoUserEmail = 'demo@example.com';
+    const demoUserPassword = 'password123';
+
+    try {
+        // Check if user already exists
+        await adminAuth.getUserByEmail(demoUserEmail);
+        console.log(`User ${demoUserEmail} already exists.`);
+    } catch (error) {
+        if (error.code === 'auth/user-not-found') {
+            // User doesn't exist, so create them
+            try {
+                await adminAuth.createUser({
+                    email: demoUserEmail,
+                    password: demoUserPassword,
+                    emailVerified: true,
+                });
+                console.log(`Successfully created user: ${demoUserEmail}`);
+            } catch (creationError) {
+                console.error("Error creating demo user:", creationError);
+                throw creationError;
+            }
+        } else {
+            // Some other error occurred
+            console.error("Error checking for demo user:", error);
+            throw error;
+        }
+    }
+}
+
+
 export async function seedDatabase() {
   try {
+    await createDemoUser();
+    
     const batch = writeBatch(db);
 
     const clientsRef = collection(db, 'clients');

@@ -1,3 +1,4 @@
+
 'use server';
 
 import {
@@ -11,7 +12,8 @@ import {
   type ValidateQuestionQualityOutput,
 } from '@/ai/flows/validate-question-quality';
 import { seedDatabase } from '@/lib/seed';
-import { adminDb } from '@/lib/firebase-admin';
+import { db } from '@/lib/firebase';
+import { collection, writeBatch, doc, addDoc } from 'firebase/firestore';
 import type { Question, Exam } from '@/lib/types';
 
 export async function generateExamQuestionsAction(
@@ -21,14 +23,11 @@ export async function generateExamQuestionsAction(
 }
 
 export async function saveQuestionsAction(questions: Partial<Question>[]) {
-  if (!adminDb) {
-    throw new Error('Firebase Admin SDK not initialized.');
-  }
-  const batch = adminDb.batch();
-  const questionsRef = adminDb.collection('questions');
+  const batch = writeBatch(db);
+  const questionsRef = collection(db, 'questions');
 
   questions.forEach((q) => {
-    const docRef = questionsRef.doc();
+    const docRef = doc(questionsRef);
     const questionData: Omit<Question, 'id'> = {
       questionText: q.questionText || '',
       type: 'mcq_single',
@@ -45,9 +44,6 @@ export async function saveQuestionsAction(questions: Partial<Question>[]) {
 }
 
 export async function createExamAction(examData: Partial<Exam>) {
-  if (!adminDb) {
-    throw new Error('Firebase Admin SDK not initialized.');
-  }
   const newExam: Omit<Exam, 'id'> = {
     title: examData.title || 'Untitled Exam',
     clientId: 'client-01',
@@ -64,7 +60,7 @@ export async function createExamAction(examData: Partial<Exam>) {
     ...examData,
   };
 
-  const docRef = await adminDb.collection('exams').add(newExam);
+  const docRef = await addDoc(collection(db, 'exams'), newExam);
 
   return { success: true, examId: docRef.id, message: 'Exam created successfully' };
 }

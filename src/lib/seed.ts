@@ -1,4 +1,6 @@
-import { adminDb } from './firebase-admin';
+
+import { db } from './firebase';
+import { collection, writeBatch, doc } from 'firebase/firestore';
 import type { Client, Tutor, Student, Question, Exam, Result, Notification } from './types';
 
 // Dummy data based on the schema
@@ -57,59 +59,61 @@ const clientGrowthData = [
 ]
 
 export async function seedDatabase() {
-  if (!adminDb) {
-    throw new Error('Firebase Admin SDK is not initialized. Check your server logs for initialization errors. Ensure you have set your service account credentials in .env.local and restarted the server.');
+  try {
+    const batch = writeBatch(db);
+
+    const clientsRef = collection(db, 'clients');
+    clients.forEach(client => {
+      const docRef = doc(clientsRef);
+      batch.set(docRef, client);
+    });
+    
+    const tutorsRef = collection(db, 'tutors');
+    tutors.forEach(tutor => {
+        const docRef = doc(tutorsRef);
+        batch.set(docRef, tutor)
+    });
+
+    const studentsRef = collection(db, 'students');
+    students.forEach(student => {
+        const docRef = doc(studentsRef);
+        batch.set(docRef, student)
+    });
+
+    const questionsRef = collection(db, 'questions');
+    questions.forEach(question => {
+      const docRef = doc(questionsRef);
+      batch.set(docRef, question);
+    });
+
+    const examsRef = collection(db, 'exams');
+    exams.forEach(exam => {
+      const docRef = doc(examsRef);
+      batch.set(docRef, exam);
+    });
+
+    const resultsRef = collection(db, 'results');
+    results.forEach(result => {
+      const docRef = doc(resultsRef);
+      batch.set(docRef, result);
+    });
+
+    const notificationsRef = collection(db, 'notifications');
+    notifications.forEach(notification => {
+      const docRef = doc(notificationsRef);
+      batch.set(docRef, notification);
+    });
+
+    const performanceDocRef = doc(db, 'analytics', 'studentPerformance');
+    batch.set(performanceDocRef, { data: performanceData });
+    
+    const clientGrowthDocRef = doc(db, 'analytics', 'clientGrowth');
+    batch.set(clientGrowthDocRef, { data: clientGrowthData });
+
+    await batch.commit();
+    console.log('Database seeded successfully!');
+  } catch (error) {
+    console.error("Error seeding database: ", error);
+    throw error;
   }
-  const batch = adminDb.batch();
-
-  const clientsRef = adminDb.collection('clients');
-  clients.forEach(client => {
-    const docRef = clientsRef.doc();
-    batch.set(docRef, client);
-  });
-  
-  const tutorsRef = adminDb.collection('tutors');
-  tutors.forEach(tutor => {
-      const docRef = tutorsRef.doc();
-      batch.set(docRef, tutor)
-  });
-
-  const studentsRef = adminDb.collection('students');
-  students.forEach(student => {
-      const docRef = studentsRef.doc();
-      batch.set(docRef, student)
-  });
-
-  const questionsRef = adminDb.collection('questions');
-  questions.forEach(question => {
-    const docRef = questionsRef.doc();
-    batch.set(docRef, question);
-  });
-
-  const examsRef = adminDb.collection('exams');
-  exams.forEach(exam => {
-    const docRef = examsRef.doc();
-    batch.set(docRef, exam);
-  });
-
-  const resultsRef = adminDb.collection('results');
-  results.forEach(result => {
-    const docRef = resultsRef.doc();
-    batch.set(docRef, result);
-  });
-
-  const notificationsRef = adminDb.collection('notifications');
-  notifications.forEach(notification => {
-    const docRef = notificationsRef.doc();
-    batch.set(docRef, notification);
-  });
-
-  const performanceDocRef = adminDb.collection('analytics').doc('studentPerformance');
-  batch.set(performanceDocRef, { data: performanceData });
-  
-  const clientGrowthDocRef = adminDb.collection('analytics').doc('clientGrowth');
-  batch.set(clientGrowthDocRef, { data: clientGrowthData });
-
-  await batch.commit();
-  console.log('Database seeded successfully!');
 }

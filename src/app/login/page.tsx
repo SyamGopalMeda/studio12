@@ -21,8 +21,8 @@ import { Loader2, BookOpenCheck } from 'lucide-react';
 import Link from 'next/link';
 
 export default function LoginPage() {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const [email, setEmail] = useState('demo@example.com');
+  const [password, setPassword] = useState('password123');
   const router = useRouter();
   const searchParams = useSearchParams();
   const { toast } = useToast();
@@ -59,9 +59,7 @@ export default function LoginPage() {
         })
         return;
     }
-    // For demo purposes, we will use a generic email and password
-    // In a real app, you would use the user-provided email and password
-    await signInWithEmailAndPassword('demo@example.com', 'password123');
+    await signInWithEmailAndPassword(email, password);
   };
 
   const roleName = role.replace('-', ' ').replace(/\b\w/g, l => l.toUpperCase());

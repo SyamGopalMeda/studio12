@@ -21,18 +21,20 @@ export async function generateExamQuestionsAction(
 }
 
 export async function saveQuestionsAction(questions: Partial<Question>[]) {
+  if (!adminDb) {
+    throw new Error('Firebase Admin SDK not initialized.');
+  }
   const batch = adminDb.batch();
   const questionsRef = adminDb.collection('questions');
 
   questions.forEach((q) => {
-    const docRef = questionsRef.doc(); 
-    // In a real app, createdBy would come from the authenticated user
+    const docRef = questionsRef.doc();
     const questionData: Omit<Question, 'id'> = {
       questionText: q.questionText || '',
-      type: 'mcq_single', // Defaulting, could be expanded
+      type: 'mcq_single',
       tags: q.tags || ['ai-generated'],
-      createdBy: 'tutor-01', // Hardcoded for demo
-      scope: 'global', // Hardcoded for demo
+      createdBy: 'tutor-01',
+      scope: 'global',
       difficulty: q.difficulty,
     };
     batch.set(docRef, questionData);
@@ -43,11 +45,13 @@ export async function saveQuestionsAction(questions: Partial<Question>[]) {
 }
 
 export async function createExamAction(examData: Partial<Exam>) {
-  // In a real app, this would have more validation and user context.
+  if (!adminDb) {
+    throw new Error('Firebase Admin SDK not initialized.');
+  }
   const newExam: Omit<Exam, 'id'> = {
     title: examData.title || 'Untitled Exam',
-    clientId: 'client-01', // Hardcoded for demo
-    batchId: examData.batchId || 'CS101-Fall24', // Hardcoded for demo
+    clientId: 'client-01',
+    batchId: examData.batchId || 'CS101-Fall24',
     type: 'assessment',
     startDate: new Date().toISOString(),
     targetDate: new Date().toISOString(),
@@ -61,15 +65,13 @@ export async function createExamAction(examData: Partial<Exam>) {
   };
 
   const docRef = await adminDb.collection('exams').add(newExam);
-  
+
   return { success: true, examId: docRef.id, message: 'Exam created successfully' };
 }
-
 
 export async function validateQuestionQualityAction(
   input: ValidateQuestionQualityInput
 ): Promise<ValidateQuestionQualityOutput> {
-  // Add any server-side validation or logic here before calling the flow
   return validateQuestionQuality(input);
 }
 
@@ -82,6 +84,8 @@ export async function seedDatabaseAction(): Promise<{
     return { success: true, message: 'Database seeded successfully!' };
   } catch (error) {
     console.error('Error seeding database:', error);
-    return { success: false, message: 'Failed to seed database.' };
+    // Check if error is an instance of Error to access message property safely
+    const message = error instanceof Error ? error.message : 'An unknown error occurred.';
+    return { success: false, message };
   }
 }

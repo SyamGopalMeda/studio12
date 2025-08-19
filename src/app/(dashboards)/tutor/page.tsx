@@ -5,8 +5,8 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { mockUpcomingExams, mockPerformanceData, mockQuestionBank } from "@/lib/mock-data"
 import { BookCopy, ListChecks, FileText, PlusCircle, Bot, ArrowRight } from "lucide-react"
-import { ChartContainer, ChartTooltip, ChartTooltipContent, Line, LineChart, XAxis, YAxis, CartesianGrid, ResponsiveContainer } from "recharts"
-import { ChartConfig } from "@/components/ui/chart"
+import { Line, LineChart, XAxis, YAxis, CartesianGrid, ResponsiveContainer } from "recharts"
+import { ChartConfig, ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart"
 
 const chartConfig = {
   score: {

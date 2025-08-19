@@ -4,8 +4,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Button } from "@/components/ui/button"
 import { mockUpcomingExams, mockResults, mockPerformanceData, mockNotifications } from "@/lib/mock-data"
 import { Bell, FileText, ArrowRight } from "lucide-react"
-import { ChartContainer, ChartTooltip, ChartTooltipContent, Line, LineChart, XAxis, YAxis, CartesianGrid, ResponsiveContainer } from "recharts"
-import { ChartConfig } from "@/components/ui/chart"
+import { Line, LineChart, XAxis, YAxis, CartesianGrid, ResponsiveContainer } from "recharts"
+import { ChartConfig, ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Badge } from '@/components/ui/badge';
 

@@ -2,14 +2,15 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Badge } from "@/components/ui/badge"
 import { mockClients, mockClientGrowthData } from "@/lib/mock-data"
-import { BarChart, School, Users, FileText } from "lucide-react"
-import { ChartContainer, ChartTooltip, ChartTooltipContent, Bar, XAxis, YAxis, CartesianGrid, ResponsiveContainer, BarChart as RechartsBarChart } from "recharts"
-import { ChartConfig } from "@/components/ui/chart"
+import { School, Users, FileText, BarChart as BarChartIcon } from "lucide-react"
+import { Bar, XAxis, YAxis, CartesianGrid, ResponsiveContainer, BarChart as RechartsBarChart } from "recharts"
+import { ChartConfig, ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart"
 
 const chartConfig = {
   clients: {
     label: "New Clients",
     color: "hsl(var(--chart-1))",
+    icon: BarChartIcon,
   },
 } satisfies ChartConfig
 

@@ -11,7 +11,7 @@ import {
   type ValidateQuestionQualityInput,
   type ValidateQuestionQualityOutput,
 } from '@/ai/flows/validate-question-quality';
-import { seedDatabase } from '@/lib/seed';
+import { clearDatabase, seedDatabase } from '@/lib/seed';
 import { db } from '@/lib/firebase';
 import { collection, writeBatch, doc, addDoc } from 'firebase/firestore';
 import type { Question, Exam } from '@/lib/types';
@@ -77,11 +77,25 @@ export async function seedDatabaseAction(): Promise<{
 }> {
   try {
     await seedDatabase();
-    return { success: true, message: 'Database seeded successfully!' };
+    return { success: true, message: 'Database seeded successfully! Demo users are now available.' };
   } catch (error) {
     console.error('Error seeding database:', error);
     // Check if error is an instance of Error to access message property safely
     const message = error instanceof Error ? error.message : 'An unknown error occurred.';
     return { success: false, message };
   }
+}
+
+export async function clearDatabaseAction(): Promise<{
+  success: boolean;
+  message: string;
+}> {
+    try {
+        await clearDatabase();
+        return { success: true, message: 'Database cleared successfully.' };
+    } catch (error) {
+        console.error('Error clearing database:', error);
+        const message = error instanceof Error ? error.message : 'An unknown error occurred.';
+        return { success: false, message };
+    }
 }

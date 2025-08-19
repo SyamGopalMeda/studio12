@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { GraduationCap, School, Shield, User } from 'lucide-react';
+import { GraduationCap, School, Shield, User, Trash2 } from 'lucide-react';
 
 const roles = [
   {
@@ -64,9 +64,12 @@ export default function Home() {
           </Card>
         ))}
       </div>
-       <div className="mt-8">
+       <div className="mt-8 flex gap-4">
         <Button asChild variant="outline">
           <Link href="/seed-database">Seed Database</Link>
+        </Button>
+        <Button asChild variant="destructive">
+          <Link href="/clear-database"><Trash2 className="mr-2 h-4 w-4"/> Clear Database</Link>
         </Button>
       </div>
       <footer className="mt-12 text-center text-muted-foreground text-sm">

@@ -1,7 +1,7 @@
 
 import { db } from './firebase';
 import { adminAuth } from './firebase-admin';
-import { collection, writeBatch, doc } from 'firebase/firestore';
+import { collection, writeBatch, doc, getDocs, deleteDoc } from 'firebase/firestore';
 import type { Client, Tutor, Student, Question, Exam, Result, Notification } from './types';
 
 // Dummy data based on the schema
@@ -61,13 +61,13 @@ const clientGrowthData = [
 
 async function createAuthUser(email: string, password = 'password123') {
     if (!adminAuth) {
-        console.log(`Admin Auth not initialized, skipping user creation for ${email}.`);
+        console.log(`Admin Auth not initialized, skipping user creation for ${email}. This is expected if you have not set up your .env.local file.`);
         return;
     }
 
     try {
         await adminAuth.getUserByEmail(email);
-        console.log(`User ${email} already exists.`);
+        console.log(`Auth user ${email} already exists.`);
     } catch (error) {
         if (error.code === 'auth/user-not-found') {
             try {
@@ -76,13 +76,13 @@ async function createAuthUser(email: string, password = 'password123') {
                     password,
                     emailVerified: true,
                 });
-                console.log(`Successfully created user: ${email}`);
+                console.log(`Successfully created auth user: ${email}`);
             } catch (creationError) {
-                console.error(`Error creating user ${email}:`, creationError);
+                console.error(`Error creating auth user ${email}:`, creationError);
                 throw creationError;
             }
         } else {
-            console.error(`Error checking for user ${email}:`, error);
+            console.error(`Error checking for auth user ${email}:`, error);
             throw error;
         }
     }
@@ -92,6 +92,9 @@ async function createAuthUser(email: string, password = 'password123') {
 export async function seedDatabase() {
   try {
     // Create authentication users for tutors, students, and a generic demo user
+    // In a real app, you would have your own user management system.
+    // For this demo, we'll create them if they don't exist.
+    console.log("Creating authentication users...")
     await createAuthUser('demo@example.com');
     for (const tutor of tutors) {
         await createAuthUser(tutor.email);
@@ -99,7 +102,9 @@ export async function seedDatabase() {
     for (const student of students) {
         await createAuthUser(student.email);
     }
+    console.log("Authentication user check complete.");
     
+    console.log("Seeding Firestore database...")
     const batch = writeBatch(db);
 
     const clientsRef = collection(db, 'clients');
@@ -156,4 +161,27 @@ export async function seedDatabase() {
     console.error("Error seeding database: ", error);
     throw error;
   }
+}
+
+export async function clearDatabase() {
+    console.log("Clearing Firestore database...")
+    const collections = ['clients', 'tutors', 'students', 'questions', 'exams', 'results', 'notifications', 'analytics'];
+    try {
+        for (const col of collections) {
+            console.log(`Deleting documents from ${col}...`);
+            const querySnapshot = await getDocs(collection(db, col));
+            const batch = writeBatch(db);
+            querySnapshot.forEach(doc => {
+                batch.delete(doc.ref);
+            });
+            await batch.commit();
+            console.log(`${col} collection cleared.`);
+        }
+        console.log('Database cleared successfully!');
+        // Note: This does NOT delete Firebase Auth users. That must be done manually
+        // in the Firebase console for safety. We are only clearing the database data.
+    } catch (error) {
+        console.error("Error clearing database: ", error);
+        throw error;
+    }
 }

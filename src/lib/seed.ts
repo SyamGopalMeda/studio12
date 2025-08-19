@@ -56,13 +56,12 @@ const clientGrowthData = [
   { month: 'Mar', clients: 5 },
   { month: 'Apr', clients: 4 },
   { month: 'May', clients: 6 },
-  { month: 'Jun', clients: 7 },
+  { 'month': 'Jun', clients: 7 },
 ]
 
 async function createAuthUser(email: string, password = 'password123') {
     if (!adminAuth) {
-        console.log(`Admin Auth not initialized, skipping user creation for ${email}. This is expected if you have not set up your .env.local file.`);
-        return;
+        throw new Error(`Admin Auth not initialized. Cannot create user ${email}. This is expected if you have not set up your .env.local file.`);
     }
 
     try {
@@ -79,10 +78,12 @@ async function createAuthUser(email: string, password = 'password123') {
                 console.log(`Successfully created auth user: ${email}`);
             } catch (creationError) {
                 console.error(`Error creating auth user ${email}:`, creationError);
+                // Throw the specific error from createUser
                 throw creationError;
             }
         } else {
             console.error(`Error checking for auth user ${email}:`, error);
+            // Throw the error from getUserByEmail
             throw error;
         }
     }
@@ -102,7 +103,7 @@ export async function seedDatabase() {
     for (const student of students) {
         await createAuthUser(student.email);
     }
-    console.log("Authentication user check complete.");
+    console.log("Authentication user creation complete.");
     
     console.log("Seeding Firestore database...")
     const batch = writeBatch(db);
@@ -158,7 +159,8 @@ export async function seedDatabase() {
     await batch.commit();
     console.log('Database seeded successfully!');
   } catch (error) {
-    console.error("Error seeding database: ", error);
+    console.error("Error seeding database: ", error.message);
+    // Re-throw the error so the calling action can catch it and report it.
     throw error;
   }
 }
@@ -185,3 +187,4 @@ export async function clearDatabase() {
         throw error;
     }
 }
+

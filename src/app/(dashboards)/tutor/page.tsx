@@ -5,10 +5,16 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { mockUpcomingExams, mockPerformanceData, mockQuestionBank } from "@/lib/mock-data"
 import { BookCopy, ListChecks, FileText, PlusCircle, Bot, ArrowRight } from "lucide-react"
 import { Line, LineChart, XAxis, YAxis, CartesianGrid, ResponsiveContainer } from "recharts"
 import { ChartConfig, ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart"
+import { useState, useEffect } from "react"
+import type { Exam, Question } from "@/lib/types"
+
+// TODO: Replace with live data from Firestore
+const mockUpcomingExams: Exam[] = []
+const mockPerformanceData: any[] = []
+const mockQuestionBank: Question[] = []
 
 const chartConfig = {
   score: {
@@ -18,6 +24,19 @@ const chartConfig = {
 } satisfies ChartConfig
 
 export default function TutorDashboard() {
+  const [upcomingExams, setUpcomingExams] = useState<Exam[]>(mockUpcomingExams);
+  const [performanceData, setPerformanceData] = useState<any[]>(mockPerformanceData);
+  const [questionBank, setQuestionBank] = useState<Question[]>(mockQuestionBank);
+
+  // TODO: Implement data fetching from Firestore in a useEffect hook
+  // For example:
+  // useEffect(() => {
+  //   const fetchDashboardData = async () => {
+  //     // Fetch exams, questions, performance data for the current tutor
+  //   };
+  //   fetchDashboardData();
+  // }, []);
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -40,8 +59,8 @@ export default function TutorDashboard() {
             <BookCopy className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">3</div>
-            <p className="text-xs text-muted-foreground">CS 2024, ME 2025, EE 2024</p>
+            <div className="text-2xl font-bold">0</div>
+            <p className="text-xs text-muted-foreground">No batches assigned</p>
           </CardContent>
         </Card>
         <Card>
@@ -50,7 +69,7 @@ export default function TutorDashboard() {
             <ListChecks className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{mockQuestionBank.length}</div>
+            <div className="text-2xl font-bold">{questionBank.length}</div>
             <p className="text-xs text-muted-foreground">in your question bank</p>
           </CardContent>
         </Card>
@@ -60,7 +79,7 @@ export default function TutorDashboard() {
             <FileText className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{mockUpcomingExams.length}</div>
+            <div className="text-2xl font-bold">{upcomingExams.length}</div>
             <p className="text-xs text-muted-foreground">Upcoming this month</p>
           </CardContent>
         </Card>
@@ -70,11 +89,11 @@ export default function TutorDashboard() {
         <Card>
           <CardHeader>
             <CardTitle>Batch Performance</CardTitle>
-            <CardDescription>Average scores for CS 2024 batch over time.</CardDescription>
+            <CardDescription>Average scores for your batches over time.</CardDescription>
           </CardHeader>
           <CardContent>
             <ChartContainer config={chartConfig} className="h-[300px] w-full">
-              <LineChart data={mockPerformanceData} margin={{ top: 5, right: 20, left: -10, bottom: 0 }} accessibilityLayer>
+              <LineChart data={performanceData} margin={{ top: 5, right: 20, left: -10, bottom: 0 }} accessibilityLayer>
                 <CartesianGrid strokeDasharray="3 3" vertical={false}/>
                 <XAxis dataKey="month" tickLine={false} axisLine={false} tickMargin={8}/>
                 <YAxis tickLine={false} axisLine={false} tickMargin={8}/>
@@ -100,19 +119,23 @@ export default function TutorDashboard() {
                 <TableRow>
                   <TableHead>Question</TableHead>
                   <TableHead>Type</TableHead>
-                  <TableHead>Difficulty</TableHead>
+                  <TableHead>Tags</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {mockQuestionBank.slice(0, 3).map((q) => (
+                {questionBank.length > 0 ? questionBank.slice(0, 3).map((q) => (
                   <TableRow key={q.id}>
-                    <TableCell className="font-medium truncate max-w-xs">{q.text}</TableCell>
-                    <TableCell><Badge variant="outline">{q.type}</Badge></TableCell>
-                    <TableCell>
-                        <Badge variant={q.difficulty === 'Hard' ? 'destructive' : q.difficulty === 'Medium' ? 'secondary' : 'default'} className="capitalize">{q.difficulty.toLowerCase()}</Badge>
+                    <TableCell className="font-medium truncate max-w-xs">{q.questionText}</TableCell>
+                    <TableCell><Badge variant="outline">{q.type.replace('_', ' ')}</Badge></TableCell>
+                    <TableCell className="capitalize">
+                        {q.tags.join(', ')}
                     </TableCell>
                   </TableRow>
-                ))}
+                )) : (
+                    <TableRow>
+                        <TableCell colSpan={3} className="text-center">No questions in your bank.</TableCell>
+                    </TableRow>
+                )}
               </TableBody>
             </Table>
           </CardContent>

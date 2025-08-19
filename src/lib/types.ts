@@ -1,10 +1,105 @@
+
+export type User = {
+  id: string;
+  email: string;
+  mobileNumber?: string;
+  globalRole: 'super_admin' | 'user';
+  clients: { [clientId: string]: 'client_admin' | 'tutor' | 'student' };
+  apiKey?: string;
+  modelName?: string;
+  lastUsedClient?: string;
+};
+
 export type Client = {
   id: string;
   name: string;
-  status: 'Active' | 'Inactive';
-  userCount: number;
-  createdAt: string;
+  clientType: 'college' | 'company' | 'individual';
+  plan: string;
+  status: 'active' | 'inactive';
+  contractEndDate: string; // or Date
+  maxLicences: number;
+  primaryEmail: string;
+  alternativeEmails?: string[];
 };
+
+export type Batch = {
+    id: string;
+    batchName: string;
+    startDate: string; // or Date
+    endDate: string; // or Date
+    status: 'active' | 'completed';
+    tutorIds: string[];
+    studentIds: string[];
+}
+
+export type Question = {
+  id: string;
+  questionText: string;
+  questionDescription?: string;
+  type: 'mcq_single' | 'mcq_multiple' | 'theory' | 'programming';
+  tags: string[];
+  createdBy: string; // userId
+  scope: 'global' | string; // clientId for client-specific
+  additionalConfig?: {
+    language?: string;
+    timeLimit?: number;
+  };
+};
+
+export type Exam = {
+  id: string;
+  title: string;
+  clientId: string;
+  batchId: string;
+  type: 'assignment' | 'assessment';
+  startDate: string; // or Date
+  targetDate: string; // or Date
+  status: 'draft' | 'published' | 'ongoing' | 'completed';
+  config: {
+    numberOfAttempts: number;
+    showResults: boolean;
+  };
+  questionIds: string[];
+};
+
+export type Submission = {
+    id: string;
+    userId: string;
+    submissionDate: string; // or Date
+    version: number;
+    overallScore: number;
+    evaluatedBy?: string; // userId of tutor
+    remarks?: string;
+}
+
+export type Result = {
+    id: string; // questionId
+    status: 'passed' | 'failed' | 'partial';
+    score: number;
+    executionLogs?: string; // for coding questions
+}
+
+export type UserAnalytics = {
+    id: string; // userId
+    overallAccuracy: number;
+    assignmentsAttempted: number;
+    onTimeSubmissions: number;
+    topicPerformance: { [tag: string]: number }; // e.g. { 'Data Structures': 85 }
+}
+
+export type Notification = {
+    id: string;
+    clientId?: string;
+    batchId?: string;
+    message: string;
+    createdBy: string; // userId or 'system'
+    timestamp: string; // or Date
+    visibility: 'visible' | 'hidden';
+}
+
+// The following types are based on the original mock data structure
+// and may need to be adjusted or removed as the app is fully migrated
+// to the new schema.
 
 export type Student = {
   id: string;
@@ -18,28 +113,4 @@ export type Tutor = {
   name: string;
   email: string;
   assignedBatches: number;
-};
-
-export type Exam = {
-  id: string;
-  title: string;
-  batch: string;
-  date: string;
-  status: 'Upcoming' | 'Completed' | 'Ongoing';
-};
-
-export type Question = {
-  id: string;
-  text: string;
-  type: 'MCQ' | 'Descriptive' | 'Coding';
-  topic: string;
-  difficulty: 'Easy' | 'Medium' | 'Hard';
-};
-
-export type Result = {
-    id: string;
-    examTitle: string;
-    date: string;
-    score: number;
-    total: number;
 };

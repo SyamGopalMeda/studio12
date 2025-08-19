@@ -1,11 +1,33 @@
+"use client"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { mockStudents, mockTutors, mockUpcomingExams } from "@/lib/mock-data"
 import { GraduationCap, Users, BookCopy, PlusCircle } from "lucide-react"
+import type { Tutor, Student, Exam } from "@/lib/types"
+import { useState, useEffect } from "react"
+
+// TODO: Replace with live data from Firestore
+const mockTutors: Tutor[] = []
+const mockStudents: Student[] = []
+const mockUpcomingExams: Exam[] = []
 
 export default function ClientAdminDashboard() {
+  // State to hold live data
+  const [tutors, setTutors] = useState<Tutor[]>(mockTutors)
+  const [students, setStudents] = useState<Student[]>(mockStudents)
+  const [upcomingExams, setUpcomingExams] = useState<Exam[]>(mockUpcomingExams)
+
+  // TODO: Implement data fetching from Firestore in a useEffect hook
+  // For example:
+  // useEffect(() => {
+  //   const fetchDashboardData = async () => {
+  //     // Fetch tutors, students, exams for the current client
+  //   };
+  //   fetchDashboardData();
+  // }, []);
+
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -23,7 +45,7 @@ export default function ClientAdminDashboard() {
             <GraduationCap className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{mockTutors.length}</div>
+            <div className="text-2xl font-bold">{tutors.length}</div>
             <p className="text-xs text-muted-foreground">Managed within your organization</p>
           </CardContent>
         </Card>
@@ -33,7 +55,7 @@ export default function ClientAdminDashboard() {
             <Users className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{mockStudents.length}</div>
+            <div className="text-2xl font-bold">{students.length}</div>
             <p className="text-xs text-muted-foreground">Enrolled in active batches</p>
           </CardContent>
         </Card>
@@ -43,7 +65,7 @@ export default function ClientAdminDashboard() {
             <BookCopy className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">5</div>
+            <div className="text-2xl font-bold">0</div>
             <p className="text-xs text-muted-foreground">Across all departments</p>
           </CardContent>
         </Card>
@@ -65,16 +87,20 @@ export default function ClientAdminDashboard() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {mockUpcomingExams.map((exam) => (
+              {upcomingExams.length > 0 ? upcomingExams.map((exam) => (
                 <TableRow key={exam.id}>
                   <TableCell className="font-medium">{exam.title}</TableCell>
-                  <TableCell>{exam.batch}</TableCell>
-                  <TableCell>{exam.date}</TableCell>
+                  <TableCell>{exam.batchId}</TableCell>
+                  <TableCell>{exam.targetDate}</TableCell>
                   <TableCell>
                     <Badge variant="outline">{exam.status}</Badge>
                   </TableCell>
                 </TableRow>
-              ))}
+              )) : (
+                <TableRow>
+                  <TableCell colSpan={4} className="text-center">No upcoming exams.</TableCell>
+                </TableRow>
+              )}
             </TableBody>
           </Table>
         </CardContent>

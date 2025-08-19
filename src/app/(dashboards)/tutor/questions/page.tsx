@@ -1,12 +1,29 @@
+"use client"
 import Link from "next/link"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { mockQuestionBank } from "@/lib/mock-data"
-import { Bot, Edit, PlusCircle, Trash2 } from "lucide-react"
+import { Bot, Edit, Trash2 } from "lucide-react"
+import { useState, useEffect } from "react"
+import type { Question } from "@/lib/types"
+
+// TODO: Replace with live data from Firestore
+const mockQuestionBank: Question[] = []
 
 export default function QuestionBankPage() {
+  const [questionBank, setQuestionBank] = useState<Question[]>(mockQuestionBank);
+
+  // TODO: Implement data fetching from Firestore in a useEffect hook
+  // For example:
+  // useEffect(() => {
+  //   const fetchQuestions = async () => {
+  //     // Fetch questions created by the current tutor
+  //   };
+  //   fetchQuestions();
+  // }, []);
+
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -33,28 +50,26 @@ export default function QuestionBankPage() {
             <TableHeader>
               <TableRow>
                 <TableHead className="w-[50%]">Question Text</TableHead>
-                <TableHead>Topic</TableHead>
+                <TableHead>Tags</TableHead>
                 <TableHead>Type</TableHead>
-                <TableHead>Difficulty</TableHead>
+                <TableHead>Scope</TableHead>
                 <TableHead className="text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {mockQuestionBank.map((q) => (
+              {questionBank.length > 0 ? questionBank.map((q) => (
                 <TableRow key={q.id}>
-                  <TableCell className="font-medium">{q.text}</TableCell>
-                  <TableCell>{q.topic}</TableCell>
+                  <TableCell className="font-medium">{q.questionText}</TableCell>
+                  <TableCell>{q.tags.join(', ')}</TableCell>
                   <TableCell>
-                    <Badge variant="outline">{q.type}</Badge>
+                    <Badge variant="outline">{q.type.replace('_', ' ')}</Badge>
                   </TableCell>
                   <TableCell>
                     <Badge
-                      variant={
-                        q.difficulty === 'Hard' ? 'destructive' : q.difficulty === 'Medium' ? 'secondary' : 'default'
-                      }
+                      variant="secondary"
                       className="capitalize"
                     >
-                      {q.difficulty.toLowerCase()}
+                      {q.scope === 'global' ? 'Global' : 'Client'}
                     </Badge>
                   </TableCell>
                   <TableCell className="text-right">
@@ -66,7 +81,11 @@ export default function QuestionBankPage() {
                     </Button>
                   </TableCell>
                 </TableRow>
-              ))}
+              )) : (
+                 <TableRow>
+                    <TableCell colSpan={5} className="text-center">No questions found.</TableCell>
+                  </TableRow>
+              )}
             </TableBody>
           </Table>
         </CardContent>

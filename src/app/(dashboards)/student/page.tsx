@@ -4,12 +4,19 @@ import Link from 'next/link';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Button } from "@/components/ui/button"
-import { mockUpcomingExams, mockResults, mockPerformanceData, mockNotifications } from "@/lib/mock-data"
 import { Bell, FileText, ArrowRight } from "lucide-react"
 import { Line, LineChart, XAxis, YAxis, CartesianGrid, ResponsiveContainer } from "recharts"
 import { ChartConfig, ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Badge } from '@/components/ui/badge';
+import { useState, useEffect } from 'react';
+import type { Result, Notification } from '@/lib/types';
+
+
+// TODO: Replace with live data from Firestore
+const mockResults: Result[] = []
+const mockPerformanceData: any[] = []
+const mockNotifications: Notification[] = []
 
 const chartConfig = {
   score: {
@@ -19,15 +26,21 @@ const chartConfig = {
 } satisfies ChartConfig
 
 function Notifications() {
+    const [notifications, setNotifications] = useState<Notification[]>(mockNotifications);
+    
+    // TODO: fetch notifications from Firestore
+    
     return (
         <Popover>
             <PopoverTrigger asChild>
                 <Button variant="outline" size="icon" className="relative">
                     <Bell className="h-4 w-4" />
-                    <span className="absolute -top-1 -right-1 flex h-3 w-3">
-                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
-                        <span className="relative inline-flex rounded-full h-3 w-3 bg-primary"></span>
-                    </span>
+                    {notifications.length > 0 && (
+                      <span className="absolute -top-1 -right-1 flex h-3 w-3">
+                          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
+                          <span className="relative inline-flex rounded-full h-3 w-3 bg-primary"></span>
+                      </span>
+                    )}
                 </Button>
             </PopoverTrigger>
             <PopoverContent className="w-80">
@@ -35,19 +48,21 @@ function Notifications() {
                     <div className="space-y-2">
                         <h4 className="font-medium leading-none">Notifications</h4>
                         <p className="text-sm text-muted-foreground">
-                            You have {mockNotifications.length} unread messages.
+                            You have {notifications.length} unread messages.
                         </p>
                     </div>
                     <div className="grid gap-2">
-                        {mockNotifications.map(notification => (
+                        {notifications.length > 0 ? notifications.map(notification => (
                             <div key={notification.id} className="grid grid-cols-[25px_1fr] items-start pb-4 last:pb-0">
                                 <span className="flex h-2 w-2 translate-y-1 rounded-full bg-primary" />
                                 <div className="grid gap-1">
-                                    <p className="text-sm font-medium">{notification.title}</p>
-                                    <p className="text-sm text-muted-foreground">{notification.description}</p>
+                                    <p className="text-sm font-medium">{notification.createdBy}</p>
+                                    <p className="text-sm text-muted-foreground">{notification.message}</p>
                                 </div>
                             </div>
-                        ))}
+                        )) : (
+                          <p className="text-sm text-muted-foreground">No new notifications.</p>
+                        )}
                     </div>
                 </div>
             </PopoverContent>
@@ -56,13 +71,27 @@ function Notifications() {
 }
 
 export default function StudentDashboard() {
+  const [results, setResults] = useState<Result[]>(mockResults)
+  const [performanceData, setPerformanceData] = useState<any[]>(mockPerformanceData)
+
+  // TODO: Implement data fetching from Firestore in a useEffect hook
+  // For example:
+  // useEffect(() => {
+  //   const fetchDashboardData = async () => {
+  //     // Fetch results, performance data, upcoming exam etc.
+  //   };
+  //   fetchDashboardData();
+  // }, []);
+
+
   return (
     <div className="space-y-6">
        <div className="flex items-center justify-between">
         <h1 className="text-3xl font-bold font-headline">Student Dashboard</h1>
         <Notifications />
       </div>
-
+      
+      {/* TODO: Replace with dynamic upcoming exam data */}
       <Card className="bg-primary text-primary-foreground">
         <CardHeader>
           <div className="flex items-center gap-4">
@@ -93,7 +122,7 @@ export default function StudentDashboard() {
           </CardHeader>
           <CardContent>
              <ChartContainer config={chartConfig} className="h-[300px] w-full">
-              <LineChart data={mockPerformanceData} margin={{ top: 5, right: 20, left: -10, bottom: 0 }} accessibilityLayer>
+              <LineChart data={performanceData} margin={{ top: 5, right: 20, left: -10, bottom: 0 }} accessibilityLayer>
                 <CartesianGrid strokeDasharray="3 3" vertical={false}/>
                 <XAxis dataKey="month" tickLine={false} axisLine={false} tickMargin={8}/>
                 <YAxis tickLine={false} axisLine={false} tickMargin={8}/>
@@ -118,13 +147,17 @@ export default function StudentDashboard() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {mockResults.map((result) => (
+                {results.length > 0 ? results.map((result) => (
                   <TableRow key={result.id}>
-                    <TableCell className="font-medium">{result.examTitle}</TableCell>
-                    <TableCell>{result.score}/{result.total}</TableCell>
-                    <TableCell>{result.date}</TableCell>
+                    <TableCell className="font-medium">{result.id}</TableCell>
+                    <TableCell>{result.score}</TableCell>
+                    <TableCell>{new Date().toLocaleDateString()}</TableCell>
                   </TableRow>
-                ))}
+                )) : (
+                   <TableRow>
+                    <TableCell colSpan={3} className="text-center">No results found.</TableCell>
+                  </TableRow>
+                )}
               </TableBody>
             </Table>
           </CardContent>

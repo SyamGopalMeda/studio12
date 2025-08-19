@@ -6,10 +6,10 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Input } from "@/components/ui/input"
-import { mockQuestionBank } from '@/lib/mock-data';
+import type { Question } from '@/lib/types';
 import { ChevronLeft, ChevronRight, FileUp, Clock } from 'lucide-react';
 
-const examQuestions = mockQuestionBank;
+const examQuestions: Question[] = [];
 
 function MCQ({ question, options }) {
   return (
@@ -73,15 +73,21 @@ function ExamTimer() {
 
 export default function ExamPage({ params }: { params: { id: string }}) {
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
-  const question = examQuestions[currentQuestionIndex];
+
+  // TODO: Fetch exam details and questions from Firestore based on params.id
+  const [questions, setQuestions] = useState<Question[]>(examQuestions);
+  const question = questions[currentQuestionIndex];
 
   const renderQuestion = () => {
+    if (!question) return <div>No question found.</div>
+
     switch (question.type) {
-      case 'MCQ':
-        return <MCQ question={question.text} options={['Option A', 'Option B', 'Option C', 'Option D']} />;
-      case 'Descriptive':
+      case 'mcq_single':
+      case 'mcq_multiple':
+        return <MCQ question={question.questionText} options={['Option A', 'Option B', 'Option C', 'Option D']} />;
+      case 'theory':
         return <Descriptive />;
-      case 'Coding':
+      case 'programming':
         return <Coding />;
       default:
         return null;
@@ -89,17 +95,27 @@ export default function ExamPage({ params }: { params: { id: string }}) {
   }
 
   const handleNext = () => {
-    setCurrentQuestionIndex(prev => Math.min(prev + 1, examQuestions.length - 1));
+    setCurrentQuestionIndex(prev => Math.min(prev + 1, questions.length - 1));
   }
 
   const handlePrev = () => {
     setCurrentQuestionIndex(prev => Math.max(prev - 1, 0));
+  }
+  
+  if (!question) {
+    return (
+        <div className="flex flex-col h-[calc(100vh-theme(spacing.24))] items-center justify-center">
+            <h1 className="text-2xl font-bold font-headline">Loading Exam...</h1>
+            <p className="text-muted-foreground">Exam ID: {params.id}</p>
+        </div>
+    )
   }
 
   return (
     <div className="flex flex-col h-[calc(100vh-theme(spacing.24))]">
        <div className="flex items-center justify-between mb-4">
         <div>
+            {/* TODO: Fetch exam title dynamically */}
             <h1 className="text-2xl font-bold font-headline">Mid-Term: Data Structures</h1>
             <p className="text-muted-foreground">Exam ID: {params.id}</p>
         </div>
@@ -113,14 +129,14 @@ export default function ExamPage({ params }: { params: { id: string }}) {
                     <CardTitle>Questions</CardTitle>
                 </CardHeader>
                 <CardContent className="flex flex-col gap-2">
-                    {examQuestions.map((q, index) => (
+                    {questions.map((q, index) => (
                         <Button 
                             key={q.id}
                             variant={index === currentQuestionIndex ? 'secondary' : 'ghost'}
                             className="justify-start"
                             onClick={() => setCurrentQuestionIndex(index)}
                         >
-                            Q{index + 1}: {q.type}
+                            Q{index + 1}: {q.type.replace('_', ' ')}
                         </Button>
                     ))}
                 </CardContent>
@@ -130,8 +146,8 @@ export default function ExamPage({ params }: { params: { id: string }}) {
         <div className="md:col-span-2">
             <Card className="h-full">
                 <CardHeader>
-                    <CardTitle>Question {currentQuestionIndex + 1} of {examQuestions.length}</CardTitle>
-                    <p className="text-lg text-foreground pt-2">{question.text}</p>
+                    <CardTitle>Question {currentQuestionIndex + 1} of {questions.length}</CardTitle>
+                    <p className="text-lg text-foreground pt-2">{question.questionText}</p>
                 </CardHeader>
                 <CardContent>
                     {renderQuestion()}
@@ -145,7 +161,7 @@ export default function ExamPage({ params }: { params: { id: string }}) {
             <ChevronLeft className="h-4 w-4 mr-2" /> Previous
         </Button>
         <Button variant="destructive">Submit Exam</Button>
-        <Button onClick={handleNext} disabled={currentQuestionIndex === examQuestions.length - 1}>
+        <Button onClick={handleNext} disabled={currentQuestionIndex === questions.length - 1}>
             Next <ChevronRight className="h-4 w-4 ml-2" />
         </Button>
       </div>

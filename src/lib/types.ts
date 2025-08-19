@@ -73,10 +73,10 @@ export type Submission = {
 }
 
 export type Result = {
-    id: string; // questionId
-    status: 'passed' | 'failed' | 'partial';
+    id: string; // Corresponds to an examId
+    examTitle: string;
     score: number;
-    executionLogs?: string; // for coding questions
+    date: string;
 }
 
 export type UserAnalytics = {
@@ -97,10 +97,8 @@ export type Notification = {
     visibility: 'visible' | 'hidden';
 }
 
-// The following types are based on the original mock data structure
-// and may need to be adjusted or removed as the app is fully migrated
-// to the new schema.
 
+// The following types are used on the dashboards and might be slightly different from the core db schema.
 export type Student = {
   id: string;
   name: string;

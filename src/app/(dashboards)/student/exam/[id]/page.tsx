@@ -6,10 +6,11 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Input } from "@/components/ui/input"
-import type { Question } from '@/lib/types';
-import { ChevronLeft, ChevronRight, FileUp, Clock } from 'lucide-react';
+import type { Question, Exam } from '@/lib/types';
+import { ChevronLeft, ChevronRight, FileUp, Clock, Loader2 } from 'lucide-react';
+import { db } from '@/lib/firebase';
+import { doc, getDoc, getDocs, collection, query, where, documentId } from 'firebase/firestore';
 
-const examQuestions: Question[] = [];
 
 function MCQ({ question, options }) {
   return (
@@ -73,13 +74,45 @@ function ExamTimer() {
 
 export default function ExamPage({ params }: { params: { id: string }}) {
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
+  const [exam, setExam] = useState<Exam | null>(null);
+  const [questions, setQuestions] = useState<Question[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
 
-  // TODO: Fetch exam details and questions from Firestore based on params.id
-  const [questions, setQuestions] = useState<Question[]>(examQuestions);
+  useEffect(() => {
+    const fetchExamData = async () => {
+        if (!params.id) return;
+        setIsLoading(true);
+        try {
+            const examRef = doc(db, 'exams', params.id);
+            const examSnap = await getDoc(examRef);
+
+            if (examSnap.exists()) {
+                const examData = { id: examSnap.id, ...examSnap.data() } as Exam;
+                setExam(examData);
+
+                if (examData.questionIds && examData.questionIds.length > 0) {
+                    const questionsQuery = query(collection(db, 'questions'), where(documentId(), 'in', examData.questionIds));
+                    const questionsSnap = await getDocs(questionsQuery);
+                    const questionsData = questionsSnap.docs.map(d => ({ id: d.id, ...d.data() } as Question));
+                    setQuestions(questionsData);
+                }
+            } else {
+                console.log("No such exam!");
+            }
+        } catch (error) {
+            console.error("Error fetching exam data:", error);
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+    fetchExamData();
+  }, [params.id]);
+  
   const question = questions[currentQuestionIndex];
 
   const renderQuestion = () => {
-    if (!question) return <div>No question found.</div>
+    if (!question) return <div>Question not loaded.</div>
 
     switch (question.type) {
       case 'mcq_single':
@@ -102,10 +135,11 @@ export default function ExamPage({ params }: { params: { id: string }}) {
     setCurrentQuestionIndex(prev => Math.max(prev - 1, 0));
   }
   
-  if (!question) {
+  if (isLoading || !exam) {
     return (
         <div className="flex flex-col h-[calc(100vh-theme(spacing.24))] items-center justify-center">
-            <h1 className="text-2xl font-bold font-headline">Loading Exam...</h1>
+            <Loader2 className="h-8 w-8 animate-spin text-primary" />
+            <h1 className="text-2xl font-bold font-headline mt-4">Loading Exam...</h1>
             <p className="text-muted-foreground">Exam ID: {params.id}</p>
         </div>
     )
@@ -115,8 +149,7 @@ export default function ExamPage({ params }: { params: { id: string }}) {
     <div className="flex flex-col h-[calc(100vh-theme(spacing.24))]">
        <div className="flex items-center justify-between mb-4">
         <div>
-            {/* TODO: Fetch exam title dynamically */}
-            <h1 className="text-2xl font-bold font-headline">Mid-Term: Data Structures</h1>
+            <h1 className="text-2xl font-bold font-headline">{exam.title}</h1>
             <p className="text-muted-foreground">Exam ID: {params.id}</p>
         </div>
         <ExamTimer />
@@ -133,7 +166,7 @@ export default function ExamPage({ params }: { params: { id: string }}) {
                         <Button 
                             key={q.id}
                             variant={index === currentQuestionIndex ? 'secondary' : 'ghost'}
-                            className="justify-start"
+                            className="justify-start capitalize"
                             onClick={() => setCurrentQuestionIndex(index)}
                         >
                             Q{index + 1}: {q.type.replace('_', ' ')}
@@ -147,7 +180,7 @@ export default function ExamPage({ params }: { params: { id: string }}) {
             <Card className="h-full">
                 <CardHeader>
                     <CardTitle>Question {currentQuestionIndex + 1} of {questions.length}</CardTitle>
-                    <p className="text-lg text-foreground pt-2">{question.questionText}</p>
+                    <p className="text-lg text-foreground pt-2">{question?.questionText}</p>
                 </CardHeader>
                 <CardContent>
                     {renderQuestion()}

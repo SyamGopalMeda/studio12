@@ -3,11 +3,23 @@
 
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
 import { clearDatabaseAction } from '@/app/actions';
 import { Loader2, CheckCircle, AlertTriangle, Trash2 } from 'lucide-react';
 import Link from 'next/link';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog"
+
 
 export default function ClearDatabasePage() {
   const [isLoading, setIsLoading] = useState(false);
@@ -19,11 +31,6 @@ export default function ClearDatabasePage() {
     setIsLoading(true);
     setIsSuccess(false);
     setIsError(false);
-
-    if (!confirm('Are you sure you want to delete all data from the database? This action cannot be undone.')) {
-        setIsLoading(false);
-        return;
-    }
 
     const result = await clearDatabaseAction();
     if (result.success) {
@@ -53,11 +60,28 @@ export default function ClearDatabasePage() {
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col items-center gap-4">
-          <Button onClick={handleClear} disabled={isLoading || isSuccess} className="w-full" variant="destructive">
-            {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            <Trash2 className="mr-2 h-4 w-4" />
-            {isSuccess ? 'Database Cleared' : 'Clear All Data'}
-          </Button>
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button variant="destructive" className="w-full" disabled={isLoading || isSuccess}>
+                    {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                    <Trash2 className="mr-2 h-4 w-4" />
+                    {isSuccess ? 'Database Cleared' : isLoading ? 'Clearing...' : 'Clear All Data'}
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    This action cannot be undone. This will permanently delete all data from your collections but will not affect user authentication accounts.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction onClick={handleClear} className="bg-destructive hover:bg-destructive/90">Continue</AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+
           {isSuccess && (
             <div className="text-center text-green-600 flex items-center gap-2">
                 <CheckCircle className="h-5 w-5" />
@@ -71,10 +95,12 @@ export default function ClearDatabasePage() {
             </div>
           )}
           
-          <Button asChild variant="outline" className="w-full mt-4">
-            <Link href="/">Go to Home Page</Link>
-          </Button>
         </CardContent>
+        <CardFooter>
+            <Button asChild variant="outline" className="w-full">
+              <Link href="/">Go to Home Page</Link>
+            </Button>
+        </CardFooter>
       </Card>
        <footer className="mt-12 text-center text-muted-foreground text-sm">
         <p>&copy; {new Date().getFullYear()} Examplify. All Rights Reserved.</p>

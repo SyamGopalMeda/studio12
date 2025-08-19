@@ -1,3 +1,4 @@
+
 import { db } from './firebase';
 import { adminAuth } from './firebase-admin';
 import { collection, writeBatch, doc } from 'firebase/firestore';
@@ -58,36 +59,30 @@ const clientGrowthData = [
   { month: 'Jun', clients: 7 },
 ]
 
-async function createDemoUser() {
+async function createAuthUser(email: string, password = 'password123') {
     if (!adminAuth) {
-        console.log("Admin Auth not initialized, skipping user creation.");
+        console.log(`Admin Auth not initialized, skipping user creation for ${email}.`);
         return;
     }
 
-    const demoUserEmail = 'demo@example.com';
-    const demoUserPassword = 'password123';
-
     try {
-        // Check if user already exists
-        await adminAuth.getUserByEmail(demoUserEmail);
-        console.log(`User ${demoUserEmail} already exists.`);
+        await adminAuth.getUserByEmail(email);
+        console.log(`User ${email} already exists.`);
     } catch (error) {
         if (error.code === 'auth/user-not-found') {
-            // User doesn't exist, so create them
             try {
                 await adminAuth.createUser({
-                    email: demoUserEmail,
-                    password: demoUserPassword,
+                    email,
+                    password,
                     emailVerified: true,
                 });
-                console.log(`Successfully created user: ${demoUserEmail}`);
+                console.log(`Successfully created user: ${email}`);
             } catch (creationError) {
-                console.error("Error creating demo user:", creationError);
+                console.error(`Error creating user ${email}:`, creationError);
                 throw creationError;
             }
         } else {
-            // Some other error occurred
-            console.error("Error checking for demo user:", error);
+            console.error(`Error checking for user ${email}:`, error);
             throw error;
         }
     }
@@ -96,7 +91,14 @@ async function createDemoUser() {
 
 export async function seedDatabase() {
   try {
-    await createDemoUser();
+    // Create authentication users for tutors, students, and a generic demo user
+    await createAuthUser('demo@example.com');
+    for (const tutor of tutors) {
+        await createAuthUser(tutor.email);
+    }
+    for (const student of students) {
+        await createAuthUser(student.email);
+    }
     
     const batch = writeBatch(db);
 
